@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Container>
+!pragma layout smetana
+
+title
+eBay US · Подбор категории черновика
+C4 L2 · Контейнеры
+end title
+
+Person(seller, "Продавец", "Вводит заголовок и выбирает категорию")
+System_Ext(taxonomy, "Каталог категорий eBay US", "Дерево категорий и его версия")
+System_Ext(drafts, "Сервис черновиков eBay", "Сохраняет категорию и пишет событие в outbox")
+
+System_Boundary(selection, "Подбор категории") {
+    Container(form, "Форма объявления", "Веб-приложение, TypeScript", "Показывает подсказку и дерево для ручного выбора")
+    Container(api, "API подбора", "FastAPI", "Проверяет ответ ML, применяет порог и передаёт выбор на сохранение")
+    Container(ml, "ML-сервис", "Python, scikit-learn", "Подбирает категорию по заголовку")
+    ContainerQueue(events, "Очередь событий", "Kafka", "Хранит события сохранённого выбора")
+    Container(training, "Обучение", "Airflow, Python", "Собирает примеры, обучает и проверяет модель")
+    ContainerDb(registry, "Хранилище моделей", "S3", "Хранит пакеты по версиям и указатель активной версии")
+}
+
+Rel_D(seller, form, "Вводит заголовок и выбирает категорию")
+Rel_D(form, api, "Передаёт заголовок и выбор; получает подсказку или каталог", "HTTPS")
+Rel_U(api, taxonomy, "Читает дерево и версию", "HTTPS")
+Rel_R(api, drafts, "Сохраняет выбор", "HTTPS")
+Rel_D(api, ml, "Передаёт заголовок и версию дерева; получает категорию, оценку и версию модели", "HTTP")
+Rel_D(drafts, events, "Публикует сохранённый выбор", "Kafka")
+Rel_D(events, training, "События выбора", "Kafka")
+Rel_D(ml, registry, "Читает указатель и загружает активный пакет", "S3 API")
+Rel_L(training, registry, "Загружает проверенный пакет и обновляет указатель", "S3 API")
+
+SHOW_LEGEND()
+@enduml

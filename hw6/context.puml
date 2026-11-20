@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Context>
+!pragma layout smetana
+
+title
+eBay US · Подбор категории черновика
+C4 L1 · Контекст
+end title
+
+Person(seller, "Продавец", "Готовит объявление о продаже б/у объектива")
+System(selection, "Подбор категории", "Предлагает категорию по заголовку и сохраняет выбор продавца в черновике")
+System_Ext(taxonomy, "Каталог категорий eBay US", "Дерево категорий и его версия")
+System_Ext(drafts, "Сервис черновиков eBay", "Хранит черновики объявлений")
+
+Rel_D(seller, selection, "Вводит заголовок, получает подсказку и выбирает категорию")
+Rel_D(selection, taxonomy, "Читает дерево категорий и его версию")
+BiRel_D(selection, drafts, "Передаёт категорию на сохранение; получает событие выбора")
+Lay_R(taxonomy, drafts)
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,290 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="EbayCategoryDefinitions" targetNamespace="urn:mlops:hw6:ebay-category">
+  <bpmn:error id="MlError" name="Сбой ML или тайм-аут" errorCode="ML_UNAVAILABLE" />
+  <bpmn:collaboration id="CategoryCollaboration">
+    <bpmn:participant id="EbayPool" name="eBay US · Выбор категории черновика" processRef="CategorySelection" />
+  </bpmn:collaboration>
+  <bpmn:process id="CategorySelection" name="eBay US · Выбор категории черновика" isExecutable="false">
+    <bpmn:laneSet id="CategoryLanes">
+      <bpmn:lane id="Seller" name="Продавец">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EnterTitle</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Suitable</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Manual</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Saved</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Online" name="Онлайн-контур">
+        <bpmn:flowNodeRef>Score</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Unavailable</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Eligible</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ManualMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>SaveMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Save</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Publish</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Training" name="Обучение">
+        <bpmn:flowNodeRef>PrepareSample</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>SampleReady</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Открыт черновик">
+      <bpmn:outgoing>DraftOpened</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="EnterTitle" name="Ввести заголовок">
+      <bpmn:incoming>DraftOpened</bpmn:incoming>
+      <bpmn:outgoing>TitleEntered</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Score" name="Запросить категорию у ML-сервиса">
+      <bpmn:incoming>TitleEntered</bpmn:incoming>
+      <bpmn:outgoing>Scored</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Unavailable" attachedToRef="Score" cancelActivity="true">
+      <bpmn:outgoing>ScoringFailed</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="MlErrorDefinition" errorRef="MlError" />
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="Eligible" name="Есть действующая категория с оценкой ≥ 0,80?">
+      <bpmn:incoming>Scored</bpmn:incoming>
+      <bpmn:outgoing>HasSuggestion</bpmn:outgoing>
+      <bpmn:outgoing>NoSuggestion</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Review" name="Проверить подсказку">
+      <bpmn:incoming>HasSuggestion</bpmn:incoming>
+      <bpmn:outgoing>Reviewed</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Suitable" name="Категория подходит?">
+      <bpmn:incoming>Reviewed</bpmn:incoming>
+      <bpmn:outgoing>Accepted</bpmn:outgoing>
+      <bpmn:outgoing>Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="ManualMerge">
+      <bpmn:incoming>ScoringFailed</bpmn:incoming>
+      <bpmn:incoming>NoSuggestion</bpmn:incoming>
+      <bpmn:incoming>Rejected</bpmn:incoming>
+      <bpmn:outgoing>OpenCatalog</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Manual" name="Выбрать категорию вручную">
+      <bpmn:incoming>OpenCatalog</bpmn:incoming>
+      <bpmn:outgoing>ManuallySelected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="SaveMerge">
+      <bpmn:incoming>Accepted</bpmn:incoming>
+      <bpmn:incoming>ManuallySelected</bpmn:incoming>
+      <bpmn:outgoing>Selected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Save" name="Сохранить категорию в черновике">
+      <bpmn:incoming>Selected</bpmn:incoming>
+      <bpmn:outgoing>Stored</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="Split">
+      <bpmn:incoming>Stored</bpmn:incoming>
+      <bpmn:outgoing>ShowSaved</bpmn:outgoing>
+      <bpmn:outgoing>DispatchEvent</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:endEvent id="Saved" name="Категория сохранена">
+      <bpmn:incoming>ShowSaved</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Publish" name="Передать выбор в Kafka">
+      <bpmn:incoming>DispatchEvent</bpmn:incoming>
+      <bpmn:outgoing>EventPublished</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="PrepareSample" name="Собрать пример для обучения">
+      <bpmn:incoming>EventPublished</bpmn:incoming>
+      <bpmn:outgoing>ExampleReady</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="SampleReady" name="Выбор доступен для обучения">
+      <bpmn:incoming>ExampleReady</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="DraftOpened" sourceRef="Start" targetRef="EnterTitle" />
+    <bpmn:sequenceFlow id="TitleEntered" sourceRef="EnterTitle" targetRef="Score" />
+    <bpmn:sequenceFlow id="Scored" sourceRef="Score" targetRef="Eligible" />
+    <bpmn:sequenceFlow id="ScoringFailed" sourceRef="Unavailable" targetRef="ManualMerge" name="Сбой / тайм-аут" />
+    <bpmn:sequenceFlow id="HasSuggestion" sourceRef="Eligible" targetRef="Review" name="Да" />
+    <bpmn:sequenceFlow id="NoSuggestion" sourceRef="Eligible" targetRef="ManualMerge" name="Нет" />
+    <bpmn:sequenceFlow id="Reviewed" sourceRef="Review" targetRef="Suitable" />
+    <bpmn:sequenceFlow id="Accepted" sourceRef="Suitable" targetRef="SaveMerge" name="Да" />
+    <bpmn:sequenceFlow id="Rejected" sourceRef="Suitable" targetRef="ManualMerge" name="Нет" />
+    <bpmn:sequenceFlow id="OpenCatalog" sourceRef="ManualMerge" targetRef="Manual" />
+    <bpmn:sequenceFlow id="ManuallySelected" sourceRef="Manual" targetRef="SaveMerge" />
+    <bpmn:sequenceFlow id="Selected" sourceRef="SaveMerge" targetRef="Save" />
+    <bpmn:sequenceFlow id="Stored" sourceRef="Save" targetRef="Split" />
+    <bpmn:sequenceFlow id="ShowSaved" sourceRef="Split" targetRef="Saved" />
+    <bpmn:sequenceFlow id="DispatchEvent" sourceRef="Split" targetRef="Publish" />
+    <bpmn:sequenceFlow id="EventPublished" sourceRef="Publish" targetRef="PrepareSample" />
+    <bpmn:sequenceFlow id="ExampleReady" sourceRef="PrepareSample" targetRef="SampleReady" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="CategoryDiagram" name="eBay US · Выбор категории черновика">
+    <bpmndi:BPMNPlane id="CategoryPlane" bpmnElement="CategoryCollaboration">
+      <bpmndi:BPMNShape id="EbayPool_di" bpmnElement="EbayPool" isHorizontal="true">
+        <dc:Bounds x="36" y="35" width="1580" height="555" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Seller_di" bpmnElement="Seller" isHorizontal="true">
+        <dc:Bounds x="66" y="35" width="1550" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Online_di" bpmnElement="Online" isHorizontal="true">
+        <dc:Bounds x="66" y="235" width="1550" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Training_di" bpmnElement="Training" isHorizontal="true">
+        <dc:Bounds x="66" y="445" width="1550" height="145" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="115" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="95" y="146" width="76" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EnterTitle_di" bpmnElement="EnterTitle">
+        <dc:Bounds x="181" y="79" width="140" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Score_di" bpmnElement="Score" bioc:fill="#e5f0fa" bioc:stroke="#235a85">
+        <dc:Bounds x="366" y="280" width="167" height="84" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Unavailable_di" bpmnElement="Unavailable">
+        <dc:Bounds x="475" y="347" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Eligible_di" bpmnElement="Eligible" isMarkerVisible="true">
+        <dc:Bounds x="579" y="297" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="621" y="245" width="110" height="46" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Review_di" bpmnElement="Review">
+        <dc:Bounds x="675" y="77" width="150" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Suitable_di" bpmnElement="Suitable" isMarkerVisible="true">
+        <dc:Bounds x="876" y="95" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="838" y="64" width="126" height="19" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ManualMerge_di" bpmnElement="ManualMerge" isMarkerVisible="true">
+        <dc:Bounds x="967" y="297" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Manual_di" bpmnElement="Manual" bioc:fill="#fff1d4" bioc:stroke="#825d18">
+        <dc:Bounds x="1046" y="128" width="150" height="84" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SaveMerge_di" bpmnElement="SaveMerge" isMarkerVisible="true">
+        <dc:Bounds x="1245" y="297" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Save_di" bpmnElement="Save">
+        <dc:Bounds x="1321" y="280" width="136" height="84" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Split_di" bpmnElement="Split">
+        <dc:Bounds x="1499" y="297" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Saved_di" bpmnElement="Saved">
+        <dc:Bounds x="1506" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1477" y="56" width="94" height="32" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Publish_di" bpmnElement="Publish">
+        <dc:Bounds x="1175" y="365" width="145" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PrepareSample_di" bpmnElement="PrepareSample">
+        <dc:Bounds x="1175" y="483" width="145" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SampleReady_di" bpmnElement="SampleReady">
+        <dc:Bounds x="1506" y="503" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1474" y="547" width="100" height="32" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DraftOpened_di" bpmnElement="DraftOpened">
+        <di:waypoint x="151" y="120" />
+        <di:waypoint x="181" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="TitleEntered_di" bpmnElement="TitleEntered">
+        <di:waypoint x="251" y="161" />
+        <di:waypoint x="251" y="322" />
+        <di:waypoint x="366" y="322" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Scored_di" bpmnElement="Scored">
+        <di:waypoint x="533" y="322" />
+        <di:waypoint x="579" y="322" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="ScoringFailed_di" bpmnElement="ScoringFailed">
+        <di:waypoint x="493" y="383" />
+        <di:waypoint x="493" y="404" />
+        <di:waypoint x="992" y="404" />
+        <di:waypoint x="992" y="347" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="542" y="408" width="112" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HasSuggestion_di" bpmnElement="HasSuggestion">
+        <di:waypoint x="604" y="297" />
+        <di:waypoint x="604" y="120" />
+        <di:waypoint x="675" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="620" y="101" width="28" height="17" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NoSuggestion_di" bpmnElement="NoSuggestion">
+        <di:waypoint x="629" y="322" />
+        <di:waypoint x="967" y="322" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="769" y="301" width="38" height="17" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Reviewed_di" bpmnElement="Reviewed">
+        <di:waypoint x="825" y="120" />
+        <di:waypoint x="876" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Accepted_di" bpmnElement="Accepted">
+        <di:waypoint x="926" y="120" />
+        <di:waypoint x="1270" y="120" />
+        <di:waypoint x="1270" y="297" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="972" y="101" width="28" height="17" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Rejected_di" bpmnElement="Rejected">
+        <di:waypoint x="901" y="145" />
+        <di:waypoint x="901" y="270" />
+        <di:waypoint x="992" y="270" />
+        <di:waypoint x="992" y="297" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="863" y="174" width="35" height="17" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OpenCatalog_di" bpmnElement="OpenCatalog">
+        <di:waypoint x="1017" y="322" />
+        <di:waypoint x="1121" y="322" />
+        <di:waypoint x="1121" y="212" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="ManuallySelected_di" bpmnElement="ManuallySelected">
+        <di:waypoint x="1196" y="170" />
+        <di:waypoint x="1230" y="170" />
+        <di:waypoint x="1230" y="322" />
+        <di:waypoint x="1245" y="322" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Selected_di" bpmnElement="Selected">
+        <di:waypoint x="1295" y="322" />
+        <di:waypoint x="1321" y="322" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Stored_di" bpmnElement="Stored">
+        <di:waypoint x="1457" y="322" />
+        <di:waypoint x="1499" y="322" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="ShowSaved_di" bpmnElement="ShowSaved">
+        <di:waypoint x="1524" y="297" />
+        <di:waypoint x="1524" y="138" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DispatchEvent_di" bpmnElement="DispatchEvent">
+        <di:waypoint x="1524" y="347" />
+        <di:waypoint x="1524" y="401" />
+        <di:waypoint x="1320" y="401" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="EventPublished_di" bpmnElement="EventPublished">
+        <di:waypoint x="1247" y="437" />
+        <di:waypoint x="1247" y="483" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="ExampleReady_di" bpmnElement="ExampleReady">
+        <di:waypoint x="1320" y="521" />
+        <di:waypoint x="1506" y="521" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

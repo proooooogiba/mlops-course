@@ -1,0 +1,24 @@
+@startuml
+!include <C4/C4_Component>
+!pragma layout smetana
+
+title
+eBay US · Подбор категории черновика
+C4 L3 · Компоненты ML-сервиса
+end title
+
+Container_Boundary(ml, "ML-сервис") {
+    Component(handler, "HTTP-обработчик", "Python", "Принимает заголовок и версию дерева. Возвращает в API подбора категорию, уверенность и версию модели")
+    Component(loader, "Загрузчик пакета", "Python, boto3", "Читает активную версию и пакет из S3. Кэширует пакет и проверяет версию дерева")
+    Component(features, "Подготовка признаков", "scikit-learn", "Нормализует заголовок и строит TF-IDF-вектор")
+    Component(classifier, "Классификатор", "Логистическая регрессия", "Вычисляет вероятности и выбирает категорию с наибольшей оценкой")
+}
+
+Rel_D(handler, loader, "Запрашивает совместимый пакет; получает TF-IDF, веса и версию")
+Rel_D(handler, features, "Передаёт заголовок и TF-IDF; получает вектор признаков")
+Rel_D(handler, classifier, "Передаёт вектор и веса; получает ID категории и уверенность")
+Lay_R(loader, features)
+Lay_R(features, classifier)
+
+SHOW_LEGEND()
+@enduml
