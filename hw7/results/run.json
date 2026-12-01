@@ -1,0 +1,198 @@
+{
+  "started_at": "2026-12-01T16:19:47+03:00",
+  "engine": "version: 1.1.1-dev (build 13075, commit c0bdc415b)\nbuilt with AppleClang 21.0.0.21000101 for Darwin arm64",
+  "hardware": {
+    "os": "macOS-27.0.1-arm64-arm-64bit",
+    "logical_cpus": 12,
+    "python": "3.9.6",
+    "cpu": "Apple M2 Pro",
+    "ram_bytes": 17179869184,
+    "gpus": [
+      {
+        "model": "Apple M2 Pro",
+        "cores": 19
+      }
+    ]
+  },
+  "model": "Qwen2.5-0.5B-Instruct",
+  "models": {
+    "Q4_K_M": {
+      "file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "size_bytes": 491400032,
+      "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+    },
+    "Q8_0": {
+      "file": "qwen2.5-0.5b-instruct-q8_0.gguf",
+      "size_bytes": 675710816,
+      "sha256": "ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q8_0.gguf"
+    }
+  },
+  "generation": {
+    "temperature": 0,
+    "seed": 42,
+    "ignore_eos": true,
+    "stream": true,
+    "return_tokens": true,
+    "cache_prompt": true
+  },
+  "repeats": 3,
+  "rss_interval_s": 0.05,
+  "configurations": [
+    {
+      "weights": "Q4_K_M",
+      "kv": "f16",
+      "command": [
+        "llama-server",
+        "-m",
+        "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "50257",
+        "-c",
+        "12288",
+        "-np",
+        "3",
+        "-ngl",
+        "all",
+        "-fa",
+        "on",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "-t",
+        "8",
+        "-tb",
+        "8",
+        "-b",
+        "2048",
+        "-ub",
+        "512",
+        "-cb",
+        "--no-kv-unified",
+        "--no-context-shift",
+        "--cache-ram",
+        "0",
+        "--no-cache-idle-slots",
+        "--slot-save-path",
+        "<slot_dir>",
+        "-lv",
+        "4"
+      ],
+      "startup": [
+        "load_tensors: offloaded 25/25 layers to GPU",
+        "llama_context: flash_attn            = enabled",
+        "llama_kv_cache:       MTL0 KV buffer size =   144.00 MiB",
+        "llama_kv_cache: size =  144.00 MiB (  4096 cells,  24 layers,  3/3 seqs), K (f16):   72.00 MiB, V (f16):   72.00 MiB",
+        "srv    load_model: initializing, n_slots = 3, n_ctx_slot = 4096, kv_unified = 'false'"
+      ]
+    },
+    {
+      "weights": "Q4_K_M",
+      "kv": "q8_0",
+      "command": [
+        "llama-server",
+        "-m",
+        "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "50518",
+        "-c",
+        "12288",
+        "-np",
+        "3",
+        "-ngl",
+        "all",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "-t",
+        "8",
+        "-tb",
+        "8",
+        "-b",
+        "2048",
+        "-ub",
+        "512",
+        "-cb",
+        "--no-kv-unified",
+        "--no-context-shift",
+        "--cache-ram",
+        "0",
+        "--no-cache-idle-slots",
+        "--slot-save-path",
+        "<slot_dir>",
+        "-lv",
+        "4"
+      ],
+      "startup": [
+        "load_tensors: offloaded 25/25 layers to GPU",
+        "llama_context: flash_attn            = enabled",
+        "llama_kv_cache:       MTL0 KV buffer size =    76.50 MiB",
+        "llama_kv_cache: size =   76.50 MiB (  4096 cells,  24 layers,  3/3 seqs), K (q8_0):   38.25 MiB, V (q8_0):   38.25 MiB",
+        "srv    load_model: initializing, n_slots = 3, n_ctx_slot = 4096, kv_unified = 'false'"
+      ]
+    },
+    {
+      "weights": "Q8_0",
+      "kv": "f16",
+      "command": [
+        "llama-server",
+        "-m",
+        "qwen2.5-0.5b-instruct-q8_0.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "50946",
+        "-c",
+        "12288",
+        "-np",
+        "3",
+        "-ngl",
+        "all",
+        "-fa",
+        "on",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "-t",
+        "8",
+        "-tb",
+        "8",
+        "-b",
+        "2048",
+        "-ub",
+        "512",
+        "-cb",
+        "--no-kv-unified",
+        "--no-context-shift",
+        "--cache-ram",
+        "0",
+        "--no-cache-idle-slots",
+        "--slot-save-path",
+        "<slot_dir>",
+        "-lv",
+        "4"
+      ],
+      "startup": [
+        "load_tensors: offloaded 25/25 layers to GPU",
+        "llama_context: flash_attn            = enabled",
+        "llama_kv_cache:       MTL0 KV buffer size =   144.00 MiB",
+        "llama_kv_cache: size =  144.00 MiB (  4096 cells,  24 layers,  3/3 seqs), K (f16):   72.00 MiB, V (f16):   72.00 MiB",
+        "srv    load_model: initializing, n_slots = 3, n_ctx_slot = 4096, kv_unified = 'false'"
+      ]
+    }
+  ],
+  "prompt_sha256": {
+    "100": "71346c3d81e7c48222a48e652b042d36601623287b33eb2dd45478b56f77e8ee",
+    "3072": "d7bb78b34ba7e942f24a6b89049b9c3361e8225034d12d89b55b32b34138826e"
+  }
+}
