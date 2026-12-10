@@ -1,0 +1,5 @@
+*
+!Dockerfile
+!docker/
+!docker/create_buckets.py
+!docker/minio.Dockerfile

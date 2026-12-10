@@ -1,5 +1,7 @@
 # HW5: мониторинг антифрод-сервиса
 
+[Дополнительное ДЗ по MLOps — Feast, DVC и MLflow](hw07_mlflow_feast_dvc/README.md)
+
 Поток: `simulator → Kafka transactions → scorer → Kafka scores → score-writer → PostgreSQL`.
 Airflow сохраняет переобучение и публикацию модели из HW3. Скоринг подхватывает
 новый файл модели без перезапуска. Prometheus собирает метрики раз в секунду,
